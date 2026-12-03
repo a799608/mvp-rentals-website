@@ -75,14 +75,32 @@ No build step. No framework. No deploy pipeline.
 ## How availability stays in sync
 
 The calendars fetch the static `availability.json` in this repo (see
-`endpoints.availability` in `assets/config.js`). That file is regenerated from
-`mvp_bookings` Sheet1 by `publish_availability.py` — wired as the last step of
-the 15-minute `MVP_Gmail_Refresh` cycle — which commits and pushes ONLY that
-file, and only when its content changed. Active reservations = rows where
-Property is non-blank AND Cancelled Date is blank.
+`endpoints.availability` in `assets/config.js`): `{home: [[check-in, check-out], ...]}`,
+dates `yyyy-mm-dd`, home names spelled as in `assets/config.js`.
+
+Since 2026-12-03 (Will: "when you plug the data into the database then you also
+update the calendars for the homes at the same time") the file is changed by the
+booking job itself, one home and one stay at a time, at the moment a reservation
+is written to `mvp_bookings` Sheet1:
+
+- new booking (Airbnb, VRBO, direct): the stay is added to that home
+- cancellation: the stay starting on that check-in is removed
+- date change: the old stay is removed, the new one added
+
+Code: `MVP Rentals Claude Project File/Data/site_calendar.py` (called from
+`mvp_gmail_new_bookings.py` and `mvp_gmail_updates.py`). It commits and pushes
+ONLY `availability.json`, in its own hidden process. Log:
+`Data/.logs/site_calendar.log`. No sheet read, no platform calendar download,
+no rebuild of the other homes.
+
+`publish_availability.py` (full rebuild of `availability.json`, `ical/`,
+`prices.json` from Sheet1) still exists. It was taken out of the 60-second job
+on 2026-11-18 (mvp-rentals commit `92b16a2`); its last commit here is
+2026-11-18 13:58. A booking,
+change or cancellation typed into the sheet by hand does not reach the calendar.
 
 **The working copy of this repo must stay on `master`** (GitHub Pages serves
-`master`). Since 2026-08-02 the publisher refuses to run on any other branch —
+`master`). Since 2026-08-02 the publisher (and `site_calendar.py`) refuses to publish on any other branch —
 a checkout left on a side branch once stranded 5 days of refreshes off the live
 site with zero errors raised. Full incident write-up:
 `MVP Rentals Claude Project File/Documentation/Process Guides/stale_calendar_branch_incident_2026-08-02.md`.
