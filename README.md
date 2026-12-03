@@ -76,7 +76,9 @@ No build step. No framework. No deploy pipeline.
 
 The calendars fetch the static `availability.json` in this repo (see
 `endpoints.availability` in `assets/config.js`): `{home: [[check-in, check-out], ...]}`,
-dates `yyyy-mm-dd`, home names spelled as in `assets/config.js`.
+dates `yyyy-mm-dd`, home names spelled as in `assets/config.js`. The calendar
+compares home names in capitals (`rangesFor` in `assets/calendar.js`, Will
+2026-12-03), so stays filed under `MACCAULEY` show on the MacCauley calendar.
 
 Since 2026-12-03 (Will: "when you plug the data into the database then you also
 update the calendars for the homes at the same time") the file is changed by the

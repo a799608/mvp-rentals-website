@@ -50,6 +50,17 @@
     return "$" + n.toFixed(0);
   }
 
+  // Home names are compared in capitals (Will 2026-12-03: "upcase(property) = upcase(property)"),
+  // so "MacCauley" also takes the stays the file holds under "MACCAULEY".
+  function rangesFor(map, name) {
+    var want = String(name || "").toUpperCase();
+    var out = [];
+    Object.keys(map || {}).forEach(function (k) {
+      if (k.toUpperCase() === want) out = out.concat(map[k] || []);
+    });
+    return out;
+  }
+
   // Fetch availability JSON from the GAS endpoint.
   // Returns Promise<Array<[checkInYmd, checkOutYmd]>> for the given property.
   async function fetchAvailability(propertyName, endpoint) {
@@ -61,7 +72,7 @@
       var res = await fetch(endpoint, { method: "GET" });
       if (!res.ok) throw new Error("HTTP " + res.status);
       var json = await res.json();
-      return json[propertyName] || [];
+      return rangesFor(json, propertyName);
     } catch (err) {
       console.warn("Availability fetch failed:", err);
       return [];
@@ -239,7 +250,7 @@
   // Compute the union "all properties booked" set from a per-property availability map.
   function buildAllBookedUnion(availability, propertyNames) {
     var perProp = propertyNames.map(function (name) {
-      var ranges = (availability && availability[name]) || [];
+      var ranges = rangesFor(availability, name);
       var s = new Set();
       ranges.forEach(function (r) {
         if (!r || r.length < 2) return;
