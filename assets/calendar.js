@@ -101,7 +101,7 @@
     var property = opts.property;
     var onChange = opts.onChange || function () {};
     var endpoint = opts.endpoint;
-    var monthsToShow = opts.months || 3;
+    var monthsToShow = opts.months || 12;   // rolling 12 months from this month (Will 2026-12-03; was 3)
 
     var bookedSet = new Set();
     var checkIn = null;
