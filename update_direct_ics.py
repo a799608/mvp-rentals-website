@@ -6,15 +6,19 @@ mvp_bookings Sheet1 (platform starts with DIRECT, not cancelled, checkout today 
 busy block. SUMMARY is "Not available" -- never a guest name, never a note about a moved reservation.
 Published by publish_availability.py on the 15-minute chain; each VRBO listing imports its file under
 Calendar -> Settings -> Availability -> Calendar sync (one-time setup), and Airbnb receives the block
-through its existing VRBO import. Output is deterministic so an unchanged calendar makes no commit."""
+through its existing VRBO import. Output is deterministic so an unchanged calendar makes no commit.
+
+The pieces are importable so one house can be rebuilt on its own: the booking job's site_calendar.py
+(mvp-rentals Data/) loads this file and calls read_rows() -> events_by_house() -> write_house() for the
+one home whose website calendar it just changed (2026-12-05)."""
 import os, sys
 from datetime import date, datetime
 sys.path.insert(0, r"H:/Claude/.claude/scripts")
-from mvp_sheets_auth import get_sheets_service, MVP_BOOKINGS_SHEET_ID
 
 REPO = r"H:/Claude/git/mvp-rentals-website"
 OUT_DIR = os.path.join(REPO, "ical")
 HOUSES = ["trails", "pound", "milton", "maccauley", "wylie", "petrarch"]
+RANGES = ["Sheet1!B5:F", "Sheet1!AU5:AU"]
 
 def parse_date(s):
     s = (s or "").strip()
@@ -34,30 +38,46 @@ def ics(house, events):
     lines.append("END:VCALENDAR")
     return "\r\n".join(lines) + "\r\n"
 
-def main():
-    svc = get_sheets_service()
-    today = date.today()
-    res = svc.spreadsheets().values().batchGet(spreadsheetId=MVP_BOOKINGS_SHEET_ID,
-                                               ranges=["Sheet1!B5:F", "Sheet1!AU5:AU"]).execute()
-    rows = res["valueRanges"][0].get("values", []); au = res["valueRanges"][1].get("values", [])
+def read_rows(svc=None):
+    """Sheet1 B5:F (platform, reservation ID, property, check-in, check-out) and AU5:AU (cancelled)."""
+    if svc is None:
+        from mvp_sheets_auth import get_sheets_service
+        svc = get_sheets_service()
+    from mvp_sheets_auth import MVP_BOOKINGS_SHEET_ID
+    res = svc.spreadsheets().values().batchGet(spreadsheetId=MVP_BOOKINGS_SHEET_ID, ranges=RANGES).execute()
+    return res["valueRanges"][0].get("values", []), res["valueRanges"][1].get("values", [])
+
+def events_by_house(rows, au, today, warn=print):
+    """{house: [(rid, check-in, check-out), ...]} for every live Direct row, and the count of unknown houses."""
     by = {h: [] for h in HOUSES}; skipped = 0
     for i, r in enumerate(rows):
-        while len(r) < 5: r.append("")
-        platform, rid, prop, ci, co = (x.strip() for x in r[:5])
+        r = list(r) + [""] * (5 - len(r))
+        platform, rid, prop, ci, co = (str(x).strip() for x in r[:5])
         if not platform.upper().startswith("DIRECT"): continue
         if i < len(au) and au[i] and str(au[i][0]).strip(): continue
         ci, co = parse_date(ci), parse_date(co)
         if not ci or not co or co <= ci or co < today: continue
         key = prop.lower().replace(" ", "")
-        if key not in by: skipped += 1; print(f"[warn] unknown house '{prop}' on {rid}"); continue
+        if key not in by: skipped += 1; warn(f"[warn] unknown house '{prop}' on {rid}"); continue
         by[key].append((rid, ci, co))
-    os.makedirs(OUT_DIR, exist_ok=True)
+    return by, skipped
+
+def write_house(house, events, out_dir=OUT_DIR):
+    """Write ical/direct_<house>.ics; True if the file changed, False if it already held exactly this."""
+    os.makedirs(out_dir, exist_ok=True)
+    p = os.path.join(out_dir, f"direct_{house}.ics")
+    body = ics(house, events)
+    old = open(p, encoding="utf-8", newline="").read() if os.path.exists(p) else None
+    if old == body:
+        return False
+    with open(p, "w", encoding="utf-8", newline="") as f: f.write(body)
+    return True
+
+def main():
+    rows, au = read_rows()
+    by, _ = events_by_house(rows, au, date.today())
     for h in HOUSES:
-        p = os.path.join(OUT_DIR, f"direct_{h}.ics")
-        body = ics(h, by[h])
-        old = open(p, encoding="utf-8").read() if os.path.exists(p) else None
-        if old != body:
-            with open(p, "w", encoding="utf-8", newline="") as f: f.write(body)
+        write_house(h, by[h])
     total = sum(len(v) for v in by.values())
     print(f"[ok] ical/: {total} live direct bookings -> " + ", ".join(f"{h} {len(by[h])}" for h in HOUSES))
     return 0
