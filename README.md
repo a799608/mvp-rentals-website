@@ -85,21 +85,75 @@ update the calendars for the homes at the same time") the file is changed by the
 booking job itself, one home and one stay at a time, at the moment a reservation
 is written to `mvp_bookings` Sheet1:
 
-- new booking (Airbnb, VRBO, direct): the stay is added to that home
-- cancellation: the stay starting on that check-in is removed
-- date change: the old stay is removed, the new one added
+- new booking (Airbnb, VRBO, or a direct booking when its payment is recorded): the stay is added to that home
+- cancellation (Airbnb, VRBO): the stay starting on that check-in is removed
+- date change (Airbnb; VRBO since 2026-12-05, when VRBO sends a payment email): the old stay is removed, the new one added
 
-Code: `MVP Rentals Claude Project File/Data/site_calendar.py` (called from
-`mvp_gmail_new_bookings.py` and `mvp_gmail_updates.py`). It commits and pushes
-ONLY `availability.json`, in its own hidden process. Log:
-`Data/.logs/site_calendar.log`. No sheet read, no platform calendar download,
-no rebuild of the other homes.
+Code: `MVP Rentals Claude Project File/Data/site_calendar.py`, called from
+`mvp_gmail_new_bookings.py:1297` (new booking), `:1759` (cancellation), `:2623`
+(direct booking paid), `mvp_gmail_updates.py:646` (Airbnb date change) and
+`mvp_vrbo_date_change.py:443` (VRBO date change). Its own hidden process commits
+and pushes `availability.json` alone, as its first commit. Log:
+`Data/.logs/site_calendar.log`. For `availability.json`: no sheet read, no
+platform calendar download, no rebuild of the other homes.
 
-`publish_availability.py` (full rebuild of `availability.json`, `ical/`,
-`prices.json` from Sheet1) still exists. It was taken out of the 60-second job
-on 2026-11-18 (mvp-rentals commit `92b16a2`); its last commit here is
-2026-11-18 13:58. A booking,
-change or cancellation typed into the sheet by hand does not reach the calendar.
+### Direct bookings block Airbnb and VRBO: `ical/direct_<house>.ics`
+
+- One file per house: every Direct row on Sheet1 that is not cancelled and
+  checks out today or later, as an all-day "Not available" block
+  (`update_direct_ics.py`).
+- Every Airbnb listing and every VRBO listing imports its house's file (set up
+  2026-10-09). `H:\Claude\airbnb_performance\data\calendar_links.json` shows the
+  file on each of the six Airbnb listings. Seen live on both platforms
+  2026-12-05 for MacCauley.
+- Since 2026-12-05 the file is rebuilt in the same hidden publish. Will
+  2026-12-05: "wouldn't it makes sense to have the block added to vrbo and
+  airbnb at the same time as the block to the direct booking calendar?"
+  - First `availability.json` is committed and pushed, exactly as before
+    (`site_calendar.py:391-419`).
+  - Then that home's `direct_<house>.ics` is rebuilt from Sheet1 with this
+    repo's own `update_direct_ics.py` (`read_rows` :41, `events_by_house` :50,
+    `write_house` :65) and pushed as a second commit
+    (`site_calendar.py:422-492`). A file that would not change is not rewritten.
+  - It runs on every `site_calendar` call listed above.
+  - If it fails (Sheets, H: drive, GitHub, this folder not on `master`), the
+    home goes on a pending list, `Data/.logs/site_calendar_ics_pending.json`
+    (`site_calendar.py:256-257`). Every later publish of any home rebuilds all
+    pending homes. A home leaves the list only when its file is on GitHub.
+  - Nothing runs on a timer. Nothing was added to the 60-second job for it.
+- Airbnb and VRBO read the file on their own schedule: hours, not at once (how
+  long each takes is not measured). So the text to Will to block VRBO by hand
+  still goes out when a direct booking is paid
+  (`mvp_gmail_new_bookings.py:2728-2737`) and covers that gap.
+- From 2026-11-18 13:58 to 2026-12-05 nothing rebuilt these files (`git log --
+  ical/`: `9b6ed6b`, then `0d382c0`).
+- Tests: `Data/test_site_calendar_ics.py` (MVP repo).
+
+### What is not automatic
+
+- `publish_availability.py` (full rebuild of `availability.json`, `ical/`,
+  `prices.json` from Sheet1) still exists. It was taken out of the 60-second job
+  on 2026-11-18 (mvp-rentals commit `92b16a2`); its last commit here is
+  2026-11-18 13:58. No job runs it.
+- A booking, change or cancellation typed into the sheet by hand does not reach
+  `availability.json`.
+- A Direct row added or deleted by hand does reach that house's `.ics`, the
+  next time that house is published, because the file is rebuilt from the sheet.
+- The full list of calendar cases done by hand (direct booking cancelled or
+  moved, a VRBO date change with no email, a hold with no payment):
+  `H:/Claude/knowledge_consolidation/host-pipeline/GUIDE.md`, "Calendar cases
+  done by hand".
+
+### Record
+
+- 2026-12-05: seven wrong entries on `availability.json` from the 2026-11-18 to
+  2026-12-03 gap were corrected with `site_calendar.booked` / `freed` (commits
+  `0121ba0`..`f9518a7`).
+- 2026-12-05: the hold DIRECT-107-HOLD (MacCauley 6/26-7/3/2027) was removed on
+  Will's instruction: dates opened in `availability.json` and
+  `ical/direct_maccauley.ics` (commit `0d382c0`).
+
+### The working copy stays on `master`
 
 **The working copy of this repo must stay on `master`** (GitHub Pages serves
 `master`). Since 2026-08-02 the publisher (and `site_calendar.py`) refuses to publish on any other branch —

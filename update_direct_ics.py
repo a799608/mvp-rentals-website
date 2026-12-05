@@ -4,13 +4,13 @@ booking: a website booking never reached the platform calendars).
 For each of the six houses, writes ical/direct_<house>.ics holding every live Direct reservation on
 mvp_bookings Sheet1 (platform starts with DIRECT, not cancelled, checkout today or later) as an all-day
 busy block. SUMMARY is "Not available" -- never a guest name, never a note about a moved reservation.
-Published by publish_availability.py on the 15-minute chain; each VRBO listing imports its file under
-Calendar -> Settings -> Availability -> Calendar sync (one-time setup), and Airbnb receives the block
-through its existing VRBO import. Output is deterministic so an unchanged calendar makes no commit.
+Each VRBO listing and each Airbnb listing imports its house's file (one-time setup 2026-10-09; VRBO: Calendar
+-> Settings -> Availability -> Calendar sync; Airbnb: availability settings -> Connect another calendar).
+Until 2026-11-18 publish_availability.py published all six from a timed job; no job runs it now.
 
-The pieces are importable so one house can be rebuilt on its own: the booking job's site_calendar.py
-(mvp-rentals Data/) loads this file and calls read_rows() -> events_by_house() -> write_house() for each
-home whose website calendar it changed, until that home's file is pushed (2026-12-05)."""
+Since 2026-12-05 the booking job's site_calendar.py (mvp-rentals Data/) loads this file and calls read_rows()
+-> events_by_house() -> write_house() for each home it publishes, right after availability.json is pushed,
+until that home's file is on GitHub. Output is deterministic, so an unchanged calendar makes no commit."""
 import os, sys
 from datetime import date, datetime
 sys.path.insert(0, r"H:/Claude/.claude/scripts")
