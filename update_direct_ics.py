@@ -9,8 +9,8 @@ Calendar -> Settings -> Availability -> Calendar sync (one-time setup), and Airb
 through its existing VRBO import. Output is deterministic so an unchanged calendar makes no commit.
 
 The pieces are importable so one house can be rebuilt on its own: the booking job's site_calendar.py
-(mvp-rentals Data/) loads this file and calls read_rows() -> events_by_house() -> write_house() for the
-one home whose website calendar it just changed (2026-12-05)."""
+(mvp-rentals Data/) loads this file and calls read_rows() -> events_by_house() -> write_house() for each
+home whose website calendar it changed, until that home's file is pushed (2026-12-05)."""
 import os, sys
 from datetime import date, datetime
 sys.path.insert(0, r"H:/Claude/.claude/scripts")
@@ -62,8 +62,9 @@ def events_by_house(rows, au, today, warn=print):
         by[key].append((rid, ci, co))
     return by, skipped
 
-def write_house(house, events, out_dir=OUT_DIR):
-    """Write ical/direct_<house>.ics; True if the file changed, False if it already held exactly this."""
+def write_house(house, events, out_dir):
+    """Write <out_dir>/direct_<house>.ics; True if the file changed, False if it already held exactly this.
+    out_dir has no default: a caller working on a copy of the site never writes the real one by accident."""
     os.makedirs(out_dir, exist_ok=True)
     p = os.path.join(out_dir, f"direct_{house}.ics")
     body = ics(house, events)
@@ -77,7 +78,7 @@ def main():
     rows, au = read_rows()
     by, _ = events_by_house(rows, au, date.today())
     for h in HOUSES:
-        write_house(h, by[h])
+        write_house(h, by[h], OUT_DIR)
     total = sum(len(v) for v in by.values())
     print(f"[ok] ical/: {total} live direct bookings -> " + ", ".join(f"{h} {len(by[h])}" for h in HOUSES))
     return 0
