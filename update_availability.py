@@ -8,6 +8,18 @@ from mvp_sheets_auth import get_sheets_service, MVP_BOOKINGS_SHEET_ID
 
 OUT_PATH = r"H:/Claude/git/mvp-rentals-website/availability.json"
 
+class HeaderMissing(KeyError):
+    def __str__(self): return str(self.args[0]) if self.args else "header missing"
+
+def col_idx(header, name):
+    """0-based place of the column whose header (Sheet1 row 4) is `name`. Not there, or there more than once:
+    stops with an error that names it. Never a fixed place and never a fallback (Will 2026-11-04)."""
+    hits = [i for i, h in enumerate(header) if str(h).strip() == name]
+    if len(hits) != 1:
+        raise HeaderMissing('column "%s" %s in the header row (row 4) of Sheet1'
+                            % (name, "appears %d times" % len(hits) if hits else "not found"))
+    return hits[0]
+
 def parse_date(s):
     if not s or not str(s).strip(): return None
     s = str(s).strip()
@@ -64,14 +76,18 @@ def add_vrbo_calendars(out, today):
 def main():
     svc = get_sheets_service()
     today = date.today()
-    # Read D=property, E=checkin, F=checkout, AU=cancelled (cols 4,5,6,47)
-    # Easier: read D:F and AU separately
+    # Read the header row (4) and every row under it, whole rows. Property, Check-In Date, Check-Out Date and
+    # Cancelled Date are found by header name; df_rows = [property, check-in, check-out], au_rows = [cancelled]
     res = svc.spreadsheets().values().batchGet(
         spreadsheetId=MVP_BOOKINGS_SHEET_ID,
-        ranges=["Sheet1!D5:F", "Sheet1!AU5:AU"],
+        ranges=["Sheet1!4:100000"],
     ).execute()
-    df_rows = res["valueRanges"][0].get("values", [])
-    au_rows = res["valueRanges"][1].get("values", [])
+    all_rows = res["valueRanges"][0].get("values", [])
+    header = all_rows[0] if all_rows else []
+    at = [col_idx(header, n) for n in ("Property", "Check-In Date", "Check-Out Date")]
+    c = col_idx(header, "Cancelled Date")
+    df_rows = [[r[i] if i < len(r) else "" for i in at] for r in all_rows[1:]]
+    au_rows = [[r[c]] if c < len(r) else [] for r in all_rows[1:]]
     out = {}
     skipped_past = 0
     skipped_cancelled = 0
@@ -80,7 +96,7 @@ def main():
         while len(row) < 3: row.append("")
         prop = (row[0] or "").strip()
         if not prop: continue
-        # AU may be shorter than D:F
+        # a row may end before its Cancelled Date cell
         cancelled = (au_rows[i][0] if i < len(au_rows) and au_rows[i] else "")
         if str(cancelled).strip():
             skipped_cancelled += 1

@@ -18,7 +18,22 @@ sys.path.insert(0, r"H:/Claude/.claude/scripts")
 REPO = r"H:/Claude/git/mvp-rentals-website"
 OUT_DIR = os.path.join(REPO, "ical")
 HOUSES = ["trails", "pound", "milton", "maccauley", "wylie", "petrarch"]
-RANGES = ["Sheet1!B5:F", "Sheet1!AU5:AU"]
+RANGES = ["Sheet1!4:100000"]   # the header row (4) and every row under it, whole rows
+# Each column is found by its header NAME. COLS = one row as events_by_house takes it, in this order.
+COLS = ["Platform", "Reservation ID", "Property", "Check-In Date", "Check-Out Date"]
+CANCELLED = "Cancelled Date"
+
+class HeaderMissing(KeyError):
+    def __str__(self): return str(self.args[0]) if self.args else "header missing"
+
+def col_idx(header, name):
+    """0-based place of the column whose header (Sheet1 row 4) is `name`. Not there, or there more than once:
+    stops with an error that names it. Never a fixed place and never a fallback (Will 2026-11-04)."""
+    hits = [i for i, h in enumerate(header) if str(h).strip() == name]
+    if len(hits) != 1:
+        raise HeaderMissing('column "%s" %s in the header row (row 4) of Sheet1'
+                            % (name, "appears %d times" % len(hits) if hits else "not found"))
+    return hits[0]
 
 def parse_date(s):
     s = (s or "").strip()
@@ -39,13 +54,18 @@ def ics(house, events):
     return "\r\n".join(lines) + "\r\n"
 
 def read_rows(svc=None):
-    """Sheet1 B5:F (platform, reservation ID, property, check-in, check-out) and AU5:AU (cancelled)."""
+    """Sheet1 rows under the header row: [platform, reservation ID, property, check-in, check-out] (COLS) and
+    [cancelled] (CANCELLED) for each row, every column found by its header name."""
     if svc is None:
         from mvp_sheets_auth import get_sheets_service
         svc = get_sheets_service()
     from mvp_sheets_auth import MVP_BOOKINGS_SHEET_ID
     res = svc.spreadsheets().values().batchGet(spreadsheetId=MVP_BOOKINGS_SHEET_ID, ranges=RANGES).execute()
-    return res["valueRanges"][0].get("values", []), res["valueRanges"][1].get("values", [])
+    vals = res["valueRanges"][0].get("values", [])
+    header = vals[0] if vals else []
+    at, c = [col_idx(header, n) for n in COLS], col_idx(header, CANCELLED)
+    cell = lambda r, i: r[i] if i < len(r) else ""
+    return [[cell(r, i) for i in at] for r in vals[1:]], [[cell(r, c)] for r in vals[1:]]
 
 def events_by_house(rows, au, today, warn=print):
     """{house: [(rid, check-in, check-out), ...]} for every live Direct row, and the count of unknown houses."""

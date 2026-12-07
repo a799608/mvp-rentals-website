@@ -112,8 +112,8 @@ platform calendar download, no rebuild of the other homes.
   - First `availability.json` is committed and pushed, exactly as before
     (`site_calendar.py:391-419`).
   - Then that home's `direct_<house>.ics` is rebuilt from Sheet1 with this
-    repo's own `update_direct_ics.py` (`read_rows` :41, `events_by_house` :50,
-    `write_house` :65) and pushed as a second commit
+    repo's own `update_direct_ics.py` (`read_rows` :56, `events_by_house` :70,
+    `write_house` :85) and pushed as a second commit
     (`site_calendar.py:422-492`). A file that would not change is not rewritten.
   - It runs on every `site_calendar` call listed above.
   - If it fails (Sheets, H: drive, GitHub, this folder not on `master`), the
