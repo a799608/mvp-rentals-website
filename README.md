@@ -141,7 +141,7 @@ platform calendar download, no rebuild of the other homes.
   next time that house is published, because the file is rebuilt from the sheet.
 - The full list of calendar cases done by hand (direct booking cancelled or
   moved, a VRBO date change with no email, a hold with no payment):
-  `H:/Claude/knowledge_consolidation/host-pipeline/GUIDE.md`, "Calendar cases
+  `C:/Claude/knowledge_consolidation/host-pipeline/GUIDE.md`, "Calendar cases
   done by hand".
 
 ### Record
