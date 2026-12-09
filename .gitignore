@@ -10,3 +10,10 @@ Thumbs.db
 # clasp (project metadata IS committed; user-level credentials are NOT)
 # .clasprc.json lives in $HOME, not in this repo, but ignore here too just in case.
 .clasprc.json
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# phone audit run output (reports + screenshots), generated
+phone_audit/out/
