@@ -15,7 +15,7 @@ import os, sys
 from datetime import date, datetime
 sys.path.insert(0, r"H:/Claude/.claude/scripts")
 
-REPO = r"H:/Claude/git/mvp-rentals-website"
+REPO = r"C:/Claude/git/mvp-rentals-website"
 OUT_DIR = os.path.join(REPO, "ical")
 HOUSES = ["trails", "pound", "milton", "maccauley", "wylie", "petrarch"]
 RANGES = ["Sheet1!4:100000"]   # the header row (4) and every row under it, whole rows

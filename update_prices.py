@@ -1,6 +1,6 @@
 ﻿"""Write prices.json for the booking site from the one price list (Will 2026-10-23).
 
-Source: H:/Claude/airbnb_performance/data/price_ledger.csv -- every night, every house, the Airbnb and VRBO listed
+Source: C:/Claude/airbnb_performance/data/price_ledger.csv -- every night, every house, the Airbnb and VRBO listed
 price, rebuilt after every saved price change (platform_pace.record_price). Each night's base direct price is the
 HIGHER of the Airbnb and VRBO listed prices (Will 2026-10-23 08:58: "use the highest of the two night rates and then
 Airbnb or VRBO that's being charged. And then a 15% reduction from there."); the site takes DISCOUNT % off it.
@@ -11,7 +11,7 @@ uses it about a minute later. Otherwise publish_availability.py runs this every 
 prices.json only when it changes."""
 import csv, json, os, sys, datetime as dt
 
-LEDGER = r"H:/Claude/airbnb_performance/data/price_ledger.csv"
+LEDGER = r"C:/Claude/airbnb_performance/data/price_ledger.csv"
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "prices.json")
 SLUG = {"Trails": "trails", "Pound": "pound", "Milton": "milton", "MacCauley": "maccauley", "Wylie": "wylie", "Petrarch": "petrarch"}
 CLEANING = {"trails": 180, "pound": 180, "wylie": 180, "milton": 200, "maccauley": 225, "petrarch": 150}   # platform cleaning fees, set 2026-10-14
@@ -32,7 +32,7 @@ OVERRIDES = {
 # 2026-11-04 rows): Airbnb one % per listing, all dates; VRBO one % per month, loaded Jan-Sep 2027 only (VRBO weekly
 # set to 0% on every date 2026-10-12, so other months stay 0). VRBO holiday ranges were left untouched by that load
 # and are not modelled here.
-WEEKLY_FILE = r"H:/Claude/pricing_comps/step1/load/weekly_targets.json"
+WEEKLY_FILE = r"C:/Claude/pricing_comps/step1/load/weekly_targets.json"
 VRBO_WEEKLY_YEAR = "2027"
 
 

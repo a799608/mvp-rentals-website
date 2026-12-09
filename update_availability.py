@@ -6,7 +6,7 @@ from datetime import date
 sys.path.insert(0, r"H:/Claude/.claude/scripts")
 from mvp_sheets_auth import get_sheets_service, MVP_BOOKINGS_SHEET_ID
 
-OUT_PATH = r"H:/Claude/git/mvp-rentals-website/availability.json"
+OUT_PATH = r"C:/Claude/git/mvp-rentals-website/availability.json"
 
 class HeaderMissing(KeyError):
     def __str__(self): return str(self.args[0]) if self.args else "header missing"
